@@ -1,0 +1,6 @@
+{
+  "name": "GTO Poker Trainer MVP",
+  "description": "A high-speed decision trainer for GTO poker strategies. Master BTN vs BB SRP scenarios with instant feedback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
