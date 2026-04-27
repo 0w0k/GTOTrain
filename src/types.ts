@@ -7,6 +7,7 @@ export interface Card {
 }
 
 export type ActionType = 'check' | 'bet33' | 'bet75';
+export type TrainingMode = 'BTN_vs_BB_100BB_SRP' | 'SB_vs_BB_100BB_SRP' | 'CO_vs_BTN_100BB_3BET';
 
 export interface GTOStrategy {
   check: number;

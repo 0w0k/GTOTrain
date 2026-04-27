@@ -1,12 +1,36 @@
-import { ActionType, Card, GTOStrategy, Rank, TrainingResult } from '../types';
+import { ActionType, Card, GTOStrategy, TrainingMode, TrainingResult } from '../types';
 import { getRankValue } from './poker';
 
-export function getHandCategory(hand: Card[], board: Card[]): string {
-  const allCards = [...hand, ...board];
-  const ranks = allCards.map(c => c.rank);
-  
-  // Simplified logic for MVP:
-  // Check if hand has Top Pair or better
+type HandCategory = 'TopPairPlus' | 'MediumValue' | 'Air';
+
+const MODE_STRATEGY_MAP: Record<TrainingMode, Record<HandCategory, GTOStrategy>> = {
+  BTN_vs_BB_100BB_SRP: {
+    TopPairPlus: { check: 0.15, bet33: 0.55, bet75: 0.3 },
+    MediumValue: { check: 0.45, bet33: 0.4, bet75: 0.15 },
+    Air: { check: 0.3, bet33: 0.45, bet75: 0.25 },
+  },
+  SB_vs_BB_100BB_SRP: {
+    TopPairPlus: { check: 0.2, bet33: 0.5, bet75: 0.3 },
+    MediumValue: { check: 0.55, bet33: 0.3, bet75: 0.15 },
+    Air: { check: 0.45, bet33: 0.3, bet75: 0.25 },
+  },
+  CO_vs_BTN_100BB_3BET: {
+    TopPairPlus: { check: 0.1, bet33: 0.35, bet75: 0.55 },
+    MediumValue: { check: 0.35, bet33: 0.45, bet75: 0.2 },
+    Air: { check: 0.55, bet33: 0.15, bet75: 0.3 },
+  },
+};
+
+function normalizeStrategy(strategy: GTOStrategy): GTOStrategy {
+  const total = strategy.check + strategy.bet33 + strategy.bet75;
+  return {
+    check: parseFloat((strategy.check / total).toFixed(2)),
+    bet33: parseFloat((strategy.bet33 / total).toFixed(2)),
+    bet75: parseFloat((strategy.bet75 / total).toFixed(2)),
+  };
+}
+
+export function getHandCategory(hand: Card[], board: Card[]): HandCategory {
   const boardRanks = board.map(c => getRankValue(c.rank));
   const handRanks = hand.map(c => getRankValue(c.rank));
   const minBoardRank = Math.min(...boardRanks);
@@ -23,18 +47,9 @@ export function getHandCategory(hand: Card[], board: Card[]): string {
   return 'Air';
 }
 
-export function getGTOStrategy(hand: Card[], board: Card[]): GTOStrategy {
+export function getGTOStrategy(hand: Card[], board: Card[], mode: TrainingMode): GTOStrategy {
   const category = getHandCategory(hand, board);
-  
-  // Simple heuristic mapping
-  switch (category) {
-    case 'TopPairPlus':
-      return { check: 0.2, bet33: 0.5, bet75: 0.3 };
-    case 'MediumValue':
-      return { check: 0.6, bet33: 0.3, bet75: 0.1 };
-    default:
-      return { check: 0.4, bet33: 0.2, bet75: 0.4 }; // Polarization
-  }
+  return normalizeStrategy(MODE_STRATEGY_MAP[mode][category]);
 }
 
 export function evaluateAction(action: ActionType, strategy: GTOStrategy): TrainingResult {

@@ -4,5 +4,8 @@ dist/
 coverage/
 .DS_Store
 *.log
+.tools/
+.codex-preview.err
+.codex-preview.log
 .env*
 !.env.example

@@ -14,7 +14,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({ isOpen, onClose, his
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-end">
+        <div className="fixed inset-0 z-[100] flex items-end justify-end sm:items-center">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -27,7 +27,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({ isOpen, onClose, his
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="relative w-full max-w-xl h-full bg-white shadow-2xl flex flex-col"
+            className="relative flex h-[90vh] w-full max-w-2xl flex-col rounded-t-3xl bg-white shadow-2xl sm:h-full sm:rounded-none"
           >
             <div className="p-6 border-b border-slate-100 flex items-center justify-between">
               <div>
@@ -56,7 +56,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({ isOpen, onClose, his
                     key={item.timestamp}
                     className="p-5 rounded-2xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition-colors group"
                   >
-                    <div className="flex justify-between items-start mb-4">
+                    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div className="flex flex-col gap-1">
                         <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
                           {new Date(item.timestamp).toLocaleTimeString()}
@@ -73,25 +73,25 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({ isOpen, onClose, his
                            </span>
                         </div>
                       </div>
-                      <div className="flex gap-1">
+                      <div className="flex gap-1 self-start sm:self-auto">
                          {item.hand.map((card, cidx) => (
-                           <div key={cidx} className="scale-50 -mx-4 first:ml-0">
+                           <div key={cidx} className="origin-left scale-[0.42] -mx-5 first:ml-0 sm:scale-50 sm:-mx-4">
                               <Card card={card} type="hand" />
                            </div>
                          ))}
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-4">
-                       <div className="flex gap-1 shrink-0">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+                       <div className="flex shrink-0 gap-1">
                           {item.board.map((card, cidx) => (
-                            <div key={cidx} className="scale-[0.4] -mx-8 first:ml-0">
+                            <div key={cidx} className="origin-left scale-[0.34] -mx-10 first:ml-0 sm:scale-[0.4] sm:-mx-8">
                                <Card card={card} type="board" />
                             </div>
                           ))}
                        </div>
-                       <div className="h-4 w-px bg-slate-200"></div>
-                       <div className="flex-1 flex flex-col items-end">
+                       <div className="hidden h-4 w-px bg-slate-200 sm:block"></div>
+                       <div className="flex flex-1 flex-col sm:items-end">
                           <span className="text-[10px] font-bold text-slate-400 uppercase">你的动作</span>
                           <span className="text-sm font-black text-slate-800">{item.result.userAction}</span>
                        </div>

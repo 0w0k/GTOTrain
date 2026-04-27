@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { Flame, Lightbulb, RefreshCw } from 'lucide-react';
 import { SessionStats } from '../types';
 
@@ -69,7 +70,15 @@ export const StatsPanel: React.FC<StatsPanelProps> = ({ stats }) => {
           <span className="text-sm font-bold text-slate-700">连续 Perfect 数</span>
         </div>
         <div className="flex items-baseline gap-2 mb-4">
-          <span className="text-4xl font-black text-slate-900">{stats.streak}</span>
+          <motion.span
+            key={stats.streak}
+            initial={{ scale: 0.72, y: 10, opacity: 0.2 }}
+            animate={{ scale: 1, y: 0, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 20 }}
+            className="text-4xl font-black text-slate-900"
+          >
+            {stats.streak}
+          </motion.span>
           <Flame className={`w-5 h-5 ${stats.streak > 0 ? 'text-orange-500 fill-orange-500' : 'text-slate-300'}`} />
         </div>
         <div className="text-xs text-slate-400 mb-4">追求完美，方成大器。</div>

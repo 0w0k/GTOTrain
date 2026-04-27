@@ -12,13 +12,13 @@ export const ResultBar: React.FC<ResultBarProps> = ({ strategy, result }) => {
   const bet75Pct = Math.round(strategy.bet75 * 100);
 
   return (
-    <div className="w-full flex items-center gap-12">
+    <div className="relative flex w-full flex-col gap-6 xl:flex-row xl:items-center xl:gap-10">
       {/* GTO Bar Section */}
       <div className="flex-1">
         <div className="flex justify-between items-end mb-4">
           <h3 className="text-sm font-bold text-slate-800">GTO 策略分布</h3>
           {!result && (
-            <span className="text-[10px] font-bold text-slate-400 animate-pulse">决策后解锁反馈...</span>
+            <span className="text-[10px] font-bold text-slate-400 animate-pulse text-right">决策后解锁反馈...</span>
           )}
         </div>
         
@@ -55,17 +55,17 @@ export const ResultBar: React.FC<ResultBarProps> = ({ strategy, result }) => {
           )}
         </div>
 
-        <div className="flex gap-4 mt-4 text-[10px] font-bold tracking-tight text-slate-400">
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[10px] font-bold tracking-tight text-slate-400">
           <span className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#3b82f6]"></div> Check</span>
           <span className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#10b981]"></div> Bet 33%</span>
           <span className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#ef4444]"></div> Bet 75%</span>
         </div>
       </div>
 
-      <div className="w-px h-16 bg-slate-100"></div>
+      <div className="h-px w-full bg-slate-100 xl:h-16 xl:w-px"></div>
 
       {/* Selection detail section */}
-      <div className={`flex gap-10 items-center transition-opacity duration-300 ${result ? 'opacity-100' : 'opacity-20 pointer-events-none grayscale'}`}>
+      <div className={`flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between xl:min-w-[320px] xl:justify-start xl:gap-10 ${result ? 'opacity-100' : 'pointer-events-none opacity-20 grayscale'} transition-opacity duration-300`}>
         <div className="space-y-4">
           <div className="flex flex-col gap-1">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">你的选择</span>
@@ -86,7 +86,7 @@ export const ResultBar: React.FC<ResultBarProps> = ({ strategy, result }) => {
           </div>
         </div>
 
-        <div className="flex flex-col items-end gap-2 text-right">
+        <div className="flex flex-col gap-2 text-left sm:items-end sm:text-right">
           <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">评分</div>
           <div className="flex items-center gap-2">
              <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center">

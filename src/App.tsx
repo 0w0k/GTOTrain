@@ -1,303 +1,241 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
+import React, { useState } from 'react';
+import { motion } from 'motion/react';
+import { ArrowRight, Play, Sparkles } from 'lucide-react';
+import { TrainerPage } from './components/TrainerPage';
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Spade, MoreHorizontal, Info, RefreshCw, ChevronRight, BarChart3, X } from 'lucide-react';
-import { Card as CardType, ActionType, TrainingResult, SessionStats, GTOStrategy, HistoryItem } from './types';
-import { createDeck, shuffle } from './utils/poker';
-import { getGTOStrategy, evaluateAction } from './utils/gtoEngine';
-import { Card } from './components/Card';
-import { ActionButtons } from './components/ActionButtons';
-import { ResultBar } from './components/ResultBar';
-import { StatsPanel } from './components/StatsPanel';
-import { HistoryModal } from './components/HistoryModal';
+type View = 'landing' | 'trainer';
 
-const INITIAL_STATS: SessionStats = {
-  total: 0,
-  streak: 0,
-  maxStreak: 0,
-  avgEvLoss: 0,
-  perfectCount: 0,
-  goodCount: 0,
-  leakCount: 0,
-  history: []
-};
+const cinematicSections = [
+  {
+    eyebrow: 'Tournament Focus',
+    title: '每一手，都是高压决策。',
+    body: '像看比赛一样进入状态。',
+    video: '/media/poker-hero.mp4',
+  },
+  {
+    eyebrow: 'Pressure & Tempo',
+    title: '下注频率、节奏、连胜感。',
+    body: '训练不该只是做题，它该像一场现场对局。',
+    video: '/media/poker-burst.mp4',
+  },
+];
 
-const NEXT_HAND_DELAY = 5000;
-
-export type TrainingMode = 'BTN_vs_BB_100BB_SRP' | 'SB_vs_BB_100BB_SRP' | 'CO_vs_BTN_100BB_3BET';
-
-const TRAINING_MODES: Record<TrainingMode, string> = {
-  'BTN_vs_BB_100BB_SRP': 'BTN vs BB · 100bb · SRP',
-  'SB_vs_BB_100BB_SRP': 'SB vs BB · 100bb · SRP',
-  'CO_vs_BTN_100BB_3BET': 'CO vs BTN · 100bb · 3Bet'
-};
+const galleryCards = [
+  {
+    image: '/media/poker-player.jpg',
+    title: '读牌桌',
+  },
+  {
+    image: '/media/poker-chips.jpg',
+    title: '读下注',
+  },
+];
 
 export default function App() {
-  const [mode, setMode] = useState<TrainingMode>('BTN_vs_BB_100BB_SRP');
-  const [isModeOpen, setIsModeOpen] = useState(false);
-  const [hand, setHand] = useState<CardType[]>([]);
-  const [board, setBoard] = useState<CardType[]>([]);
-  const [currentStrategy, setCurrentStrategy] = useState<GTOStrategy | null>(null);
-  const [result, setResult] = useState<TrainingResult | null>(null);
-  const [stats, setStats] = useState<SessionStats>(INITIAL_STATS);
-  const [isNextHandPending, setIsNextHandPending] = useState(false);
-  const [nextTimer, setNextTimer] = useState(1);
-  const [showHistory, setShowHistory] = useState(false);
+  const [view, setView] = useState<View>('landing');
 
-  const dealNewHand = useCallback(() => {
-    const deck = shuffle(createDeck());
-    const newHand = deck.slice(0, 2);
-    const newBoard = deck.slice(2, 5);
-    setHand(newHand);
-    setBoard(newBoard);
-    
-    // Pre-calculate strategy
-    const strategy = getGTOStrategy(newHand, newBoard);
-    setCurrentStrategy(strategy);
-    
-    setResult(null);
-    setIsNextHandPending(false);
-  }, []);
-
-  useEffect(() => {
-    dealNewHand();
-  }, [dealNewHand]);
-
-  const handleModeChange = (newMode: TrainingMode) => {
-    setMode(newMode);
-    setStats(INITIAL_STATS);
-    setIsModeOpen(false);
-    dealNewHand();
-  };
-
-  const handleAction = (action: ActionType) => {
-    if (result || !currentStrategy) return;
-
-    const evaluation = evaluateAction(action, currentStrategy);
-    setResult(evaluation);
-    setIsNextHandPending(true);
-
-    setStats(prev => {
-      const newTotal = prev.total + 1;
-      const newPerfect = prev.perfectCount + (evaluation.grade === 'perfect' ? 1 : 0);
-      const newGood = prev.goodCount + (evaluation.grade === 'good' ? 1 : 0);
-      const newLeak = prev.leakCount + (evaluation.grade === 'leak' ? 1 : 0);
-      const newStreak = evaluation.grade === 'perfect' ? prev.streak + 1 : 0;
-      const newMaxStreak = Math.max(prev.maxStreak, newStreak);
-      const newAvgEvLoss = (prev.avgEvLoss * prev.total + evaluation.evLoss) / newTotal;
-
-      const historyItem: HistoryItem = {
-        hand: [...hand],
-        board: [...board],
-        result: evaluation,
-        timestamp: Date.now()
-      };
-
-      return {
-        total: newTotal,
-        streak: newStreak,
-        maxStreak: newMaxStreak,
-        avgEvLoss: newAvgEvLoss,
-        perfectCount: newPerfect,
-        goodCount: newGood,
-        leakCount: newLeak,
-        history: [...prev.history, historyItem]
-      };
-    });
-  };
-
-  useEffect(() => {
-    if (!isNextHandPending) return;
-
-    setNextTimer(1);
-    const interval = setInterval(() => {
-      setNextTimer(prev => Math.max(0, prev - (100 / NEXT_HAND_DELAY)));
-    }, 100);
-
-    const timeout = setTimeout(() => {
-      dealNewHand();
-    }, NEXT_HAND_DELAY);
-
-    return () => {
-      clearTimeout(timeout);
-      clearInterval(interval);
-    };
-  }, [isNextHandPending, dealNewHand]);
+  if (view === 'trainer') {
+    return <TrainerPage onBack={() => setView('landing')} />;
+  }
 
   return (
-    <div className="h-screen flex flex-col bg-[#F8FAFC] font-sans overflow-hidden">
-      {/* Header */}
-      <header className="h-16 px-8 flex items-center justify-between border-b border-slate-200 bg-white shrink-0 sticky top-0 z-50">
-        <div className="flex items-center space-x-6">
-          <div className="flex items-center gap-2">
-            <div className="bg-[#2563EB] p-1.5 rounded-lg">
-              <Spade className="w-5 h-5 text-white" />
-            </div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">GTO 训练器</h1>
-          </div>
-          <div className="h-6 w-px bg-slate-200"></div>
-          <div className="relative">
-            <button 
-              onClick={() => setIsModeOpen(!isModeOpen)}
-              className="px-4 py-1.5 rounded-full bg-blue-50 border border-blue-100 text-xs font-bold text-blue-600 hover:bg-blue-100 transition-colors flex items-center gap-2 active:scale-95"
-            >
-              <span>{TRAINING_MODES[mode]}</span>
-              <ChevronRight className={`w-3.5 h-3.5 transition-transform duration-200 ${isModeOpen ? 'rotate-90' : ''}`} />
-            </button>
-
-            <AnimatePresence>
-              {isModeOpen && (
-                <>
-                  <div 
-                    className="fixed inset-0 z-40" 
-                    onClick={() => setIsModeOpen(false)} 
-                  />
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 10 }}
-                    className="absolute top-full left-0 mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden"
-                  >
-                    {Object.entries(TRAINING_MODES).map(([key, label]) => (
-                      <button
-                        key={key}
-                        onClick={() => handleModeChange(key as TrainingMode)}
-                        className={`w-full text-left px-4 py-3 text-sm font-bold transition-colors flex items-center justify-between ${
-                          mode === key ? 'bg-blue-50 text-blue-600' : 'text-slate-600 hover:bg-slate-50'
-                        }`}
-                      >
-                        {label}
-                        {mode === key && <div className="w-1.5 h-1.5 rounded-full bg-blue-600" />}
-                      </button>
-                    ))}
-                  </motion.div>
-                </>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-8">
-          <div className="text-right">
-            <div className="text-[10px] uppercase tracking-widest text-slate-400 font-bold mb-1 leading-none">题目</div>
-            <div className="text-lg font-mono font-bold text-slate-800 leading-none">{stats.total} / ∞</div>
-          </div>
-          <div className="text-right">
-            <div className="text-[10px] uppercase tracking-widest text-slate-400 font-bold mb-1 leading-none">连续 Perfect</div>
-            <div className="text-lg font-mono font-bold text-[#16A34A] leading-none">{stats.streak} 🔥</div>
-          </div>
-          <div className="text-right">
-            <div className="text-[10px] uppercase tracking-widest text-slate-400 font-bold mb-1 leading-none">平均 EV 损失</div>
-            <div className="text-lg font-mono font-bold text-[#DC2626] leading-none">{stats.avgEvLoss.toFixed(2)} bb</div>
-          </div>
-          <button 
-            onClick={() => setShowHistory(true)}
-            className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 hover:bg-slate-100 transition-colors group active:scale-95"
+    <div className="min-h-screen bg-black text-white">
+      <header className="fixed inset-x-0 top-0 z-50">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-4 sm:px-6 lg:px-10">
+          <motion.div
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7 }}
+            className="rounded-full border border-white/15 bg-white/8 px-4 py-2 text-sm font-bold backdrop-blur-xl"
           >
-             <BarChart3 className="w-5 h-5 text-slate-400 group-hover:text-blue-500 transition-colors" />
-          </button>
+            GTO Trainer
+          </motion.div>
+          <motion.button
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.08 }}
+            onClick={() => setView('trainer')}
+            className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-black text-slate-950 shadow-[0_12px_30px_rgba(255,255,255,0.18)] transition hover:scale-[1.02]"
+          >
+            进入训练器
+            <ArrowRight className="h-4 w-4" />
+          </motion.button>
         </div>
       </header>
 
-      <HistoryModal 
-        isOpen={showHistory} 
-        onClose={() => setShowHistory(false)} 
-        history={stats.history} 
-      />
+      <main className="bg-black">
+        <section className="relative min-h-screen overflow-hidden">
+          <video
+            className="absolute inset-0 h-full w-full object-cover"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+          >
+            <source src="/media/poker-hero.mp4" type="video/mp4" />
+          </video>
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(15,23,42,0.1),rgba(2,6,23,0.74)_68%,rgba(0,0,0,0.92))]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.42),rgba(0,0,0,0.08),rgba(0,0,0,0.76))]" />
 
-      <div className="flex-1 flex overflow-hidden">
-        {/* Main Workspace */}
-        <div className="flex-1 p-8 overflow-y-auto space-y-8 flex flex-col min-w-0">
-           {/* Top Content Card */}
-           <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-10 flex gap-12 items-center shrink-0">
-              {/* Cards Section */}
-              <div className="space-y-12 shrink-0">
-                 <div className="space-y-4">
-                    <h2 className="text-[10px] uppercase tracking-[0.2em] font-black text-slate-400 flex items-center gap-3">
-                       你的手牌 (BTN) <div className="h-px bg-slate-100 flex-1"></div>
-                    </h2>
-                    <div className="flex gap-4">
-                       {hand.map((card, idx) => (
-                          <motion.div key={`hand-${idx}`} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: idx * 0.1 }}>
-                             <Card card={card} type="hand" />
-                          </motion.div>
-                       ))}
-                    </div>
-                 </div>
-                 <div className="space-y-4">
-                    <h2 className="text-[10px] uppercase tracking-[0.2em] font-black text-slate-400 flex items-center gap-3">
-                       公共牌 (Flop) <div className="h-px bg-slate-100 flex-1"></div>
-                    </h2>
-                    <div className="flex gap-3">
-                       {board.map((card, idx) => (
-                          <motion.div key={`board-${idx}`} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.3 + idx * 0.1 }}>
-                             <Card card={card} type="board" />
-                          </motion.div>
-                       ))}
-                    </div>
-                 </div>
+          <div className="relative mx-auto flex min-h-screen max-w-[1440px] flex-col items-center justify-center px-4 text-center sm:px-6 lg:px-10">
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9 }}
+              className="max-w-5xl"
+            >
+              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-bold text-white/80 backdrop-blur-xl">
+                <Sparkles className="h-4 w-4 text-amber-300" />
+                Texas Hold'em Decision Trainer
               </div>
-
-              {/* Vertical Divider */}
-              <div className="w-px h-64 bg-slate-50"></div>
-
-              {/* Action Section */}
-              <div className="flex-1 flex flex-col items-center justify-center space-y-8 max-w-sm mx-auto">
-                 <h2 className="text-2xl font-black text-slate-800 tracking-tight">你的决策</h2>
-                 <ActionButtons onAction={handleAction} disabled={!!result} />
-                 <div className="w-full py-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-center gap-2">
-                    <Info className="w-4 h-4 text-blue-400" />
-                    <span className="text-xs font-bold text-slate-400">选择你认为的最优行动</span>
-                 </div>
+              <h1 className="text-5xl font-black tracking-tight text-white sm:text-6xl lg:text-8xl">
+                少一点解释。
+                <br />
+                多一点上桌感。
+              </h1>
+              <p className="mx-auto mt-6 max-w-xl text-base leading-8 text-white/70 sm:text-lg">
+                用更沉浸的方式训练 flop 决策、下注频率和连胜节奏。
+              </p>
+              <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+                <button
+                  onClick={() => setView('trainer')}
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-base font-black text-slate-950 shadow-[0_20px_40px_rgba(255,255,255,0.18)] transition hover:scale-[1.03]"
+                >
+                  开始训练
+                  <Play className="h-4 w-4 fill-current" />
+                </button>
+                <a
+                  href="#cinematic"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-7 py-4 text-base font-bold text-white/88 backdrop-blur-xl transition hover:bg-white/14"
+                >
+                  向下观看
+                  <ArrowRight className="h-4 w-4" />
+                </a>
               </div>
-           </div>
+            </motion.div>
+          </div>
+        </section>
 
-           {/* Result Feedback Overlay - Now Permanent */}
-           <div 
-              className="bg-white p-8 rounded-[2.5rem] border border-slate-100"
-           >
-              {currentStrategy && <ResultBar strategy={currentStrategy} result={result} />}
-           </div>
-        </div>
+        <section id="cinematic" className="bg-black">
+          {cinematicSections.map((section, index) => (
+            <section key={section.title} className="relative min-h-[180vh]">
+              <div className="sticky top-0 h-screen overflow-hidden">
+                <video
+                  className="absolute inset-0 h-full w-full object-cover"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="auto"
+                >
+                  <source src={section.video} type="video/mp4" />
+                </video>
+                <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.74),rgba(0,0,0,0.14)_36%,rgba(0,0,0,0.78))]" />
+                <motion.div
+                  initial={{ opacity: 0, y: 36 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: false, amount: 0.45 }}
+                  transition={{ duration: 0.9 }}
+                  className={`relative mx-auto flex h-full max-w-[1440px] items-end px-4 pb-24 sm:px-6 lg:px-10 ${index % 2 === 0 ? 'justify-start' : 'justify-end'}`}
+                >
+                  <div className="max-w-xl">
+                    <div className="text-xs font-bold uppercase tracking-[0.32em] text-white/45">{section.eyebrow}</div>
+                    <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
+                      {section.title}
+                    </h2>
+                    <p className="mt-5 text-lg leading-8 text-white/72">
+                      {section.body}
+                    </p>
+                  </div>
+                </motion.div>
+              </div>
+            </section>
+          ))}
+        </section>
 
-        {/* Sidebar */}
-        <aside className="w-80 border-l border-slate-200 bg-white p-6 overflow-y-auto shrink-0 shadow-[-10px_0_15px_rgba(0,0,0,0.01)]">
-           <StatsPanel stats={stats} />
-        </aside>
-      </div>
-
-      {/* Footer Controls */}
-      <footer className="h-24 px-10 border-t border-slate-200 bg-white flex items-center justify-end shrink-0 relative z-10">
-         {/* Auto-next progress bar display */}
-         <div className="absolute left-1/2 -translate-x-1/2 bottom-0 w-96 pb-4 flex flex-col items-center">
-            <div className="text-[10px] font-black text-slate-400 mb-2 flex items-center gap-2 uppercase tracking-widest">
-               {isNextHandPending ? (
-                  <><RefreshCw className="w-3 h-3 animate-spin" /> 5s 后自动进入下一题</>
-               ) : (
-                  "等待决策中..."
-               )}
+        <section className="bg-[#05070b] px-4 py-24 sm:px-6 lg:px-10">
+          <div className="mx-auto max-w-[1440px]">
+            <div className="mb-12 text-center">
+              <div className="text-xs font-bold uppercase tracking-[0.32em] text-white/35">Visual Rhythm</div>
+              <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-5xl">
+                图像主导，文字退后。
+              </h2>
             </div>
-            <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
-               <motion.div 
-                  initial={{ width: '100%' }}
-                  animate={{ width: isNextHandPending ? '0%' : '100%' }}
-                  transition={{ duration: NEXT_HAND_DELAY / 1000, ease: 'linear' }}
-                  className="h-full bg-blue-500"
-               />
-            </div>
-         </div>
 
-         <button 
-            onClick={dealNewHand}
-            className="flex items-center gap-2 px-12 py-3.5 rounded-2xl bg-[#2563EB] text-white font-black text-sm shadow-xl shadow-blue-100 hover:bg-blue-700 transition-all active:scale-95"
-         >
-            下一题 <ChevronRight className="w-4 h-4 ml-1" />
-         </button>
-      </footer>
+            <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.8 }}
+                className="overflow-hidden rounded-[2.5rem] border border-white/10 bg-white/5"
+              >
+                <img
+                  src={galleryCards[0].image}
+                  alt={galleryCards[0].title}
+                  className="h-[34rem] w-full object-cover"
+                />
+              </motion.div>
+
+              <div className="grid gap-6">
+                <motion.div
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.8, delay: 0.08 }}
+                  className="overflow-hidden rounded-[2.5rem] border border-white/10 bg-white/5"
+                >
+                  <img
+                    src={galleryCards[1].image}
+                    alt={galleryCards[1].title}
+                    className="h-[20rem] w-full object-cover"
+                  />
+                </motion.div>
+                <motion.div
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.8, delay: 0.14 }}
+                  className="flex min-h-[13rem] flex-col justify-between rounded-[2.5rem] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.03))] p-8"
+                >
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-[0.28em] text-white/35">Built For Flow</div>
+                    <div className="mt-4 text-3xl font-black tracking-tight text-white">
+                      更像发布页，
+                      <br />
+                      也更像比赛现场。
+                    </div>
+                  </div>
+                  <div className="text-base leading-8 text-white/65">
+                    进入训练器之前，先把情绪和注意力拉到牌桌上。
+                  </div>
+                </motion.div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-black px-4 py-24 sm:px-6 lg:px-10">
+          <div className="mx-auto max-w-[1200px] overflow-hidden rounded-[3rem] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.08),rgba(255,255,255,0.02))] px-6 py-16 text-center shadow-[0_30px_90px_rgba(0,0,0,0.35)] sm:px-10 lg:px-16">
+            <div className="mx-auto max-w-3xl">
+              <div className="text-xs font-bold uppercase tracking-[0.32em] text-white/35">Ready To Play</div>
+              <h2 className="mt-4 text-4xl font-black tracking-tight text-white sm:text-6xl">
+                现在，开始你的第一手。
+              </h2>
+              <div className="mt-10">
+                <button
+                  onClick={() => setView('trainer')}
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-base font-black text-slate-950 shadow-[0_20px_40px_rgba(255,255,255,0.16)] transition hover:scale-[1.03]"
+                >
+                  进入训练器
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }
